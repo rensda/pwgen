@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PWGen – Beispiel-Konfigurationsprofil für MDM (Jamf, Intune, Kandji, Mosyle …)
+  Copyright © 2026 René Leitner
+
+  Erzwingt Einstellungen für PWGen (Domain = Bundle-ID com.reneleitner.pwgen).
+  Erzwungene Werte kann der Benutzer in der App zwar umschalten, beim nächsten
+  Start gelten aber wieder die Vorgaben. Nicht benötigte Schlüssel einfach entfernen.
+
+  Mögliche Schlüssel: Language (en/de/fr/es/zh/ja), Length (4-128), Upper, Lower,
+  Digits, Symbols, ExcludeAmbiguous, LayoutSafe, UseCustom, Custom, AutoClear
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PayloadContent</key>
+    <array>
+        <dict>
+            <key>PayloadType</key>          <string>com.reneleitner.pwgen</string>
+            <key>PayloadIdentifier</key>    <string>com.reneleitner.pwgen.settings</string>
+            <key>PayloadUUID</key>          <string>2D16763D-B9BF-4534-B194-DB2DB1FA0A6C</string>
+            <key>PayloadVersion</key>       <integer>1</integer>
+            <key>PayloadDisplayName</key>   <string>PWGen</string>
+            <key>LayoutSafe</key>           <true/>
+            <key>Length</key>               <integer>20</integer>
+            <key>AutoClear</key>            <true/>
+        </dict>
+    </array>
+    <key>PayloadDisplayName</key>   <string>PWGen – Einstellungen</string>
+    <key>PayloadDescription</key>   <string>Vorgaben für den Passwort-Generator PWGen</string>
+    <key>PayloadIdentifier</key>    <string>com.reneleitner.pwgen.profile</string>
+    <key>PayloadOrganization</key>  <string>René Leitner</string>
+    <key>PayloadScope</key>         <string>System</string>
+    <key>PayloadType</key>          <string>Configuration</string>
+    <key>PayloadUUID</key>          <string>CEF9884A-0641-421C-BE08-55C9749BF5E4</string>
+    <key>PayloadVersion</key>       <integer>1</integer>
+</dict>
+</plist>

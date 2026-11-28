@@ -1,0 +1,13 @@
+# Build-Ausgaben (werden von den Build-Skripten bzw. GitHub Actions erzeugt)
+dist/
+mac/build/
+mac/dist/
+*.exe
+
+# Persönliche Einstellungen der App
+PWGen.ini
+
+# Private Schlüssel NIEMALS hochladen
+*.pfx
+*.p12
+*.key
