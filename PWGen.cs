@@ -6,16 +6,18 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("PWGen – Password Generator")]
 [assembly: System.Reflection.AssemblyProduct("PWGen")]
 [assembly: System.Reflection.AssemblyCompany("René Leitner")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright © 2026 René Leitner")]
-[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
 
 namespace PWGen
 {
@@ -273,6 +275,17 @@ namespace PWGen
             }),
         };
 
+        // Design-Auswahl: System / Hell / Dunkel
+        public static readonly Dictionary<string, string[]> ThemeNames = new Dictionary<string, string[]>
+        {
+            {"en", new[] {"System", "Light", "Dark"}},
+            {"de", new[] {"System", "Hell", "Dunkel"}},
+            {"fr", new[] {"Système", "Clair", "Sombre"}},
+            {"es", new[] {"Sistema", "Claro", "Oscuro"}},
+            {"zh", new[] {"跟随系统", "浅色", "深色"}},
+            {"ja", new[] {"システム", "ライト", "ダーク"}},
+        };
+
         public static Language Current = All[0];
 
         public static string T(string key)
@@ -296,6 +309,66 @@ namespace PWGen
         }
     }
 
+    // --- Farben für helles und dunkles Design ------------------------------------
+    class Palette
+    {
+        public bool Dark;
+        public Color Back, Input, Text, SubText, Border, Button, ButtonBorder, Accent;
+        public Color Weak, Medium, Good, Strong, VeryStrong, Ok, Error, Dim;
+
+        public static readonly Palette Light = new Palette
+        {
+            Dark = false,
+            Back = SystemColors.Control, Input = Color.White, Text = SystemColors.ControlText,
+            SubText = Color.Gray, Border = Color.FromArgb(200, 200, 200),
+            Button = SystemColors.Control, ButtonBorder = Color.FromArgb(173, 173, 173),
+            Accent = Color.FromArgb(79, 70, 229),
+            Weak = Color.Firebrick, Medium = Color.DarkOrange, Good = Color.OliveDrab,
+            Strong = Color.SeaGreen, VeryStrong = Color.DarkGreen,
+            Ok = Color.SeaGreen, Error = Color.Firebrick, Dim = Color.DimGray,
+        };
+
+        public static readonly Palette DarkTheme = new Palette
+        {
+            Dark = true,
+            Back = Color.FromArgb(32, 32, 36), Input = Color.FromArgb(45, 45, 50), Text = Color.FromArgb(235, 235, 240),
+            SubText = Color.FromArgb(150, 150, 160), Border = Color.FromArgb(70, 70, 78),
+            Button = Color.FromArgb(52, 52, 58), ButtonBorder = Color.FromArgb(85, 85, 95),
+            Accent = Color.FromArgb(99, 90, 245),
+            Weak = Color.FromArgb(255, 107, 107), Medium = Color.FromArgb(255, 169, 77), Good = Color.FromArgb(192, 235, 117),
+            Strong = Color.FromArgb(105, 219, 124), VeryStrong = Color.FromArgb(81, 207, 102),
+            Ok = Color.FromArgb(105, 219, 124), Error = Color.FromArgb(255, 107, 107), Dim = Color.FromArgb(170, 170, 180),
+        };
+    }
+
+    // GroupBox mit dezentem Rahmen im dunklen Design (Standard zeichnet ihn grell weiß)
+    class ThemedGroupBox : GroupBox
+    {
+        public Color BorderColor = Color.Empty;
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (BorderColor.IsEmpty) { base.OnPaint(e); return; }
+            var g = e.Graphics;
+            g.Clear(BackColor);
+            Size ts = TextRenderer.MeasureText(g, Text, Font);
+            int top = ts.Height / 2;
+            using (var pen = new Pen(BorderColor))
+                g.DrawRectangle(pen, 0, top, Width - 1, Height - top - 1);
+            var textRect = new Rectangle(6, 0, ts.Width, ts.Height);
+            using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, textRect);
+            TextRenderer.DrawText(g, Text, Font, textRect, ForeColor, TextFormatFlags.Left);
+        }
+    }
+
+    static class NativeMethods
+    {
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        public static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
+    }
+
     class MainForm : Form
     {
         TextBox txtPassword;
@@ -307,8 +380,12 @@ namespace PWGen
         Label lblStrength, lblStatus;
         ProgressBar barStrength;
         Button btnGenerate, btnCopy, btnGenCopy;
-        ComboBox cmbLanguage;
+        ComboBox cmbLanguage, cmbTheme;
+        Label lblCopy;
         ToolTip tips;
+        string themeMode = "system";   // system | light | dark
+        Palette pal = Palette.Light;
+        static readonly string[] ThemeCodes = { "system", "light", "dark" };
         Timer clearTimer, statusTimer;
         string lastCopied;
         bool loading;
@@ -366,7 +443,7 @@ namespace PWGen
             Controls.Add(lblStrength);
 
             // Länge
-            grpLen = new GroupBox { Location = new Point(16, 92), Size = new Size(448, 70) };
+            grpLen = new ThemedGroupBox { Location = new Point(16, 92), Size = new Size(448, 70) };
             trkLength = new TrackBar
             {
                 Location = new Point(10, 22), Width = 350, Minimum = 4, Maximum = 128,
@@ -387,7 +464,7 @@ namespace PWGen
             Controls.Add(grpLen);
 
             // Zeichen
-            grpChars = new GroupBox { Location = new Point(16, 170), Size = new Size(448, 176) };
+            grpChars = new ThemedGroupBox { Location = new Point(16, 170), Size = new Size(448, 176) };
             chkUpper = MakeCheck(10, 24, true);
             chkLower = MakeCheck(230, 24, true);
             chkDigits = MakeCheck(10, 50, true);
@@ -438,14 +515,34 @@ namespace PWGen
             };
             Controls.Add(cmbLanguage);
 
-            var ver = typeof(MainForm).Assembly.GetName().Version;
-            var lblCopy = new Label
+            cmbTheme = new ComboBox { Location = new Point(152, 450), Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbTheme.SelectedIndexChanged += delegate
             {
-                Text = string.Format("PWGen {0}.{1}.{2}  ·  Copyright © 2026 René Leitner", ver.Major, ver.Minor, ver.Build),
-                Location = new Point(150, 450), Size = new Size(314, 24), TextAlign = ContentAlignment.MiddleRight,
-                ForeColor = Color.Gray, Font = new Font("Segoe UI", 8f)
+                if (loading || cmbTheme.SelectedIndex < 0) return;
+                themeMode = ThemeCodes[cmbTheme.SelectedIndex];
+                ApplyTheme();
+                SaveSettings();
             };
+            Controls.Add(cmbTheme);
+
+            var ver = typeof(MainForm).Assembly.GetName().Version;
+            lblCopy = new Label
+            {
+                Text = string.Format("PWGen {0}.{1}.{2}  ·  © 2026 René Leitner", ver.Major, ver.Minor, ver.Build),
+                Location = new Point(256, 450), Size = new Size(208, 24), TextAlign = ContentAlignment.MiddleRight,
+                Font = new Font("Segoe UI", 8f)
+            };
+            tips.SetToolTip(lblCopy, "Copyright © 2026 René Leitner");
             Controls.Add(lblCopy);
+
+            // Systemdesign beobachten (wirkt nur im Modus "System")
+            UserPreferenceChangedEventHandler onPref = (s, e) =>
+            {
+                if (e.Category == UserPreferenceCategory.General && themeMode == "system")
+                    BeginInvoke(new Action(ApplyTheme));
+            };
+            SystemEvents.UserPreferenceChanged += onPref;
+            FormClosed += delegate { SystemEvents.UserPreferenceChanged -= onPref; };
 
             clearTimer = new Timer { Interval = 30000 };
             clearTimer.Tick += delegate { ClearClipboardIfOurs(); };
@@ -466,6 +563,117 @@ namespace PWGen
             cmbLanguage.SelectedItem = Strings.Current;
             loading = false;
             ApplyLanguage();
+            ApplyTheme();
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            SetDarkTitleBar(pal.Dark);
+        }
+
+        // --- Design -------------------------------------------------------------------
+        static bool SystemUsesDarkTheme()
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    object v = k == null ? null : k.GetValue("AppsUseLightTheme");
+                    return v is int && (int)v == 0;
+                }
+            }
+            catch { return false; }
+        }
+
+        void SetDarkTitleBar(bool dark)
+        {
+            if (!IsHandleCreated) return;
+            int v = dark ? 1 : 0;
+            // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE (Windows 10 20H1+ / 11), 19 = ältere Windows-10-Builds
+            if (NativeMethods.DwmSetWindowAttribute(Handle, 20, ref v, 4) != 0)
+                NativeMethods.DwmSetWindowAttribute(Handle, 19, ref v, 4);
+        }
+
+        void ApplyTheme()
+        {
+            bool dark = themeMode == "dark" || (themeMode == "system" && SystemUsesDarkTheme());
+            pal = dark ? Palette.DarkTheme : Palette.Light;
+            SuspendLayout();
+            BackColor = pal.Back;
+            ForeColor = pal.Text;
+            StyleTree(this);
+            // Hauptbutton behält die Akzentfarbe
+            btnGenCopy.FlatStyle = FlatStyle.Flat;
+            btnGenCopy.BackColor = pal.Accent;
+            btnGenCopy.ForeColor = Color.White;
+            btnGenCopy.FlatAppearance.BorderSize = 0;
+            lblCopy.ForeColor = pal.SubText;
+            ResumeLayout(true);
+            SetDarkTitleBar(dark);
+            GeneratePassword();   // Stärkefarben neu setzen
+            Invalidate(true);
+        }
+
+        void StyleTree(Control parent)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                if (c is TextBox || c is NumericUpDown)
+                {
+                    c.BackColor = pal.Input;
+                    c.ForeColor = pal.Text;
+                    if (c is TextBox) ((TextBox)c).BorderStyle = pal.Dark ? BorderStyle.FixedSingle : BorderStyle.Fixed3D;
+                    if (c is NumericUpDown)
+                    {
+                        ((NumericUpDown)c).BorderStyle = pal.Dark ? BorderStyle.FixedSingle : BorderStyle.Fixed3D;
+                        // Pfeiltasten dunkel zeichnen
+                        foreach (Control child in c.Controls)
+                            if (!(child is TextBox))
+                            {
+                                NativeMethods.SetWindowTheme(child.Handle, pal.Dark ? "DarkMode_Explorer" : null, null);
+                                child.Invalidate();
+                            }
+                    }
+                }
+                else if (c is ComboBox)
+                {
+                    var cb = (ComboBox)c;
+                    // "DarkMode_CFD" = dunkle Combobox von Windows (inkl. Pfeil und Liste)
+                    cb.FlatStyle = FlatStyle.Standard;
+                    NativeMethods.SetWindowTheme(cb.Handle, pal.Dark ? "DarkMode_CFD" : null, null);
+                    cb.BackColor = pal.Dark ? pal.Input : SystemColors.Window;
+                    cb.ForeColor = pal.Text;
+                }
+                else if (c is Button && c != btnGenCopy)
+                {
+                    var b = (Button)c;
+                    if (pal.Dark)
+                    {
+                        b.FlatStyle = FlatStyle.Flat;
+                        b.BackColor = pal.Button;
+                        b.ForeColor = pal.Text;
+                        b.FlatAppearance.BorderColor = pal.ButtonBorder;
+                        b.FlatAppearance.BorderSize = 1;
+                    }
+                    else
+                    {
+                        b.FlatStyle = FlatStyle.Standard;
+                        b.BackColor = SystemColors.Control;
+                        b.ForeColor = SystemColors.ControlText;
+                        b.UseVisualStyleBackColor = true;
+                    }
+                }
+                else if (c is GroupBox || c is CheckBox || c is TrackBar)
+                {
+                    c.BackColor = pal.Back;
+                    c.ForeColor = pal.Text;
+                    // Häkchen-Kästchen, Regler & Co. im dunklen Windows-Stil zeichnen
+                    NativeMethods.SetWindowTheme(c.Handle, pal.Dark ? "DarkMode_Explorer" : null, null);
+                    if (c is ThemedGroupBox) ((ThemedGroupBox)c).BorderColor = pal.Dark ? pal.Border : Color.Empty;
+                }
+                if (c.HasChildren) StyleTree(c);
+            }
         }
 
         CheckBox MakeCheck(int x, int y, bool isChecked)
@@ -497,6 +705,15 @@ namespace PWGen
             btnGenerate.Text = T("Regenerate");
             btnCopy.Text = T("Copy");
             btnGenCopy.Text = T("GenCopy");
+            // Design-Auswahl übersetzen, Auswahl beibehalten
+            bool wasLoading = loading;
+            loading = true;
+            cmbTheme.Items.Clear();
+            string[] names;
+            if (!Strings.ThemeNames.TryGetValue(Strings.Current.Code, out names)) names = Strings.ThemeNames["en"];
+            cmbTheme.Items.AddRange(names);
+            cmbTheme.SelectedIndex = Math.Max(0, Array.IndexOf(ThemeCodes, themeMode));
+            loading = wasLoading;
             // Eingabefeld rechts neben "Eigene Zeichen" ausrichten
             int left = Math.Max(120, chkCustom.Right + 6);
             txtCustom.Left = left;
@@ -534,7 +751,7 @@ namespace PWGen
                 txtPassword.Text = "";
                 barStrength.Value = 0;
                 lblStrength.Text = T("NoGroup");
-                lblStrength.ForeColor = Color.Firebrick;
+                lblStrength.ForeColor = pal.Error;
                 return false;
             }
             int len = (int)numLength.Value;
@@ -550,11 +767,11 @@ namespace PWGen
             int poolSize = Generator.Filter(sb.ToString(), false).Length;
             double bits = len * Math.Log(poolSize, 2);
             string rating; Color col;
-            if (bits < 40) { rating = T("Weak"); col = Color.Firebrick; }
-            else if (bits < 60) { rating = T("Medium"); col = Color.DarkOrange; }
-            else if (bits < 80) { rating = T("Good"); col = Color.OliveDrab; }
-            else if (bits < 128) { rating = T("Strong"); col = Color.SeaGreen; }
-            else { rating = T("VeryStrong"); col = Color.DarkGreen; }
+            if (bits < 40) { rating = T("Weak"); col = pal.Weak; }
+            else if (bits < 60) { rating = T("Medium"); col = pal.Medium; }
+            else if (bits < 80) { rating = T("Good"); col = pal.Good; }
+            else if (bits < 128) { rating = T("Strong"); col = pal.Strong; }
+            else { rating = T("VeryStrong"); col = pal.VeryStrong; }
             barStrength.Value = (int)Math.Min(100, bits / 128.0 * 100);
             lblStrength.ForeColor = col;
             lblStrength.Text = string.Format(T("Strength"), rating, bits, poolSize);
@@ -573,11 +790,11 @@ namespace PWGen
                     clearTimer.Stop(); clearTimer.Start();
                     msg += T("CopiedClear");
                 }
-                ShowStatus(msg, Color.SeaGreen);
+                ShowStatus(msg, pal.Ok);
             }
             catch (Exception ex)
             {
-                ShowStatus(T("CopyFailed") + ex.Message, Color.Firebrick);
+                ShowStatus(T("CopyFailed") + ex.Message, pal.Error);
             }
         }
 
@@ -589,7 +806,7 @@ namespace PWGen
                 if (lastCopied != null && Clipboard.ContainsText() && Clipboard.GetText() == lastCopied)
                 {
                     Clipboard.Clear();
-                    ShowStatus(T("Cleared"), Color.DimGray);
+                    ShowStatus(T("Cleared"), pal.Dim);
                 }
             }
             catch { }
@@ -619,6 +836,7 @@ namespace PWGen
                     switch (k)
                     {
                         case "Language": var l = Strings.Find(v); if (l != null) Strings.Current = l; break;
+                        case "Theme": if (Array.IndexOf(ThemeCodes, v) >= 0) themeMode = v; break;
                         case "Length": int n; if (int.TryParse(v, out n)) numLength.Value = Math.Max(4, Math.Min(128, n)); break;
                         case "Upper": chkUpper.Checked = v == "1"; break;
                         case "Lower": chkLower.Checked = v == "1"; break;
@@ -645,6 +863,7 @@ namespace PWGen
                 File.WriteAllLines(SettingsPath, new[]
                 {
                     "Language=" + Strings.Current.Code,
+                    "Theme=" + themeMode,
                     "Length=" + numLength.Value,
                     "Upper=" + B(chkUpper), "Lower=" + B(chkLower), "Digits=" + B(chkDigits),
                     "Symbols=" + B(chkSymbols), "ExcludeAmbiguous=" + B(chkAmbiguous), "LayoutSafe=" + B(chkLayout),

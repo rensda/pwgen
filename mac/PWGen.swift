@@ -213,6 +213,17 @@ enum L10n {
         ],
     ]
 
+    /// Design selection: system / light / dark
+    static let themeCodes = ["system", "light", "dark"]
+    static let themeNames: [String: [String]] = [
+        "en": ["System", "Light", "Dark"],
+        "de": ["System", "Hell", "Dunkel"],
+        "fr": ["Système", "Clair", "Sombre"],
+        "es": ["Sistema", "Claro", "Oscuro"],
+        "zh": ["跟随系统", "浅色", "深色"],
+        "ja": ["システム", "ライト", "ダーク"],
+    ]
+
     static func t(_ key: String, _ lang: String) -> String {
         table[lang]?[key] ?? table["en"]?[key] ?? key
     }
@@ -236,6 +247,12 @@ final class Model: ObservableObject {
     private let defaults = UserDefaults.standard
 
     @Published var language: String { didSet { defaults.set(language, forKey: "Language") } }
+    @Published var theme: String {
+        didSet {
+            defaults.set(theme, forKey: "Theme")
+            applyAppearance()
+        }
+    }
     @Published var length: Double { didSet { if length != oldValue { defaults.set(Int(length), forKey: "Length"); regenerate() } } }
     @Published var upper: Bool { didSet { changed("Upper", upper) } }
     @Published var lower: Bool { didSet { changed("Lower", lower) } }
@@ -265,9 +282,12 @@ final class Model: ObservableObject {
         d.register(defaults: [
             "Length": 20, "Upper": true, "Lower": true, "Digits": true, "Symbols": true,
             "ExcludeAmbiguous": false, "LayoutSafe": true, "UseCustom": false, "Custom": "", "AutoClear": true,
+            "Theme": "system",
         ])
         let lang = d.string(forKey: "Language") ?? ""
         language = L10n.table[lang] != nil ? lang : L10n.systemDefault()
+        let th = d.string(forKey: "Theme") ?? "system"
+        theme = L10n.themeCodes.contains(th) ? th : "system"
         length = Double(min(128, max(4, d.integer(forKey: "Length"))))
         upper = d.bool(forKey: "Upper")
         lower = d.bool(forKey: "Lower")
@@ -287,6 +307,17 @@ final class Model: ObservableObject {
     }
 
     func t(_ key: String) -> String { L10n.t(key, language) }
+
+    /// Sets the app appearance; nil = follow macOS (light/dark/auto)
+    func applyAppearance() {
+        switch theme {
+        case "dark": NSApp?.appearance = NSAppearance(named: .darkAqua)
+        case "light": NSApp?.appearance = NSAppearance(named: .aqua)
+        default: NSApp?.appearance = nil
+        }
+    }
+
+    var themeNames: [String] { L10n.themeNames[language] ?? L10n.themeNames["en"]! }
 
     var groups: [[Character]] {
         var g: [[Character]] = []
@@ -372,7 +403,8 @@ struct ContentView: View {
     private func t(_ key: String) -> String { m.t(key) }
 
     private var strengthColor: Color {
-        [Color.red, Color.orange, Color(red: 0.45, green: 0.62, blue: 0.1), Color.green, Color(red: 0.0, green: 0.55, blue: 0.25)][m.level]
+        // System colors adapt automatically to light and dark mode
+        [Color.red, Color.orange, Color.yellow, Color.green, Color.mint][m.level]
     }
 
     private var strengthText: String {
@@ -390,7 +422,7 @@ struct ContentView: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.0"
     }
 
     var body: some View {
@@ -485,15 +517,24 @@ struct ContentView: View {
                 }
                 .labelsHidden()
                 .frame(width: 150)
+                Picker("", selection: $m.theme) {
+                    ForEach(Array(L10n.themeCodes.enumerated()), id: \.offset) { index, code in
+                        Text(m.themeNames[index]).tag(code)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 120)
                 Spacer()
-                Text("PWGen \(appVersion)  ·  Copyright © 2026 René Leitner")
+                Text("PWGen \(appVersion)  ·  © 2026 René Leitner")
+                    .help("Copyright © 2026 René Leitner")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
         }
         .padding(20)
-        .frame(width: 540)
+        .frame(width: 560)
         .navigationTitle(t("Title"))
+        .onAppear { m.applyAppearance() }
     }
 }
 
