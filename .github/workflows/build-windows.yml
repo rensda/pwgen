@@ -1,0 +1,88 @@
+# PWGen – baut die Windows-Version (EXE + MSI) auf einem GitHub-Windows-Runner.
+# Copyright © 2026 René Leitner
+#
+# Start: automatisch bei jedem Push auf "main" (Änderungen an der Windows-Version),
+#        manuell unter Actions → "Build Windows" → "Run workflow",
+#        oder aus dem Release-Workflow heraus.
+# Ergebnis: unter "Artifacts" → PWGen-Windows
+#
+# Signieren (optional, sonst unsigniert):
+#   WINDOWS_CERT_PFX        Base64 der .pfx mit dem Code-Signing-Zertifikat
+#   WINDOWS_CERT_PASSWORD   Passwort der .pfx
+
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "PWGen.cs"
+      - "PWGen.ico"
+      - "*.ps1"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git-Ref (Tag/Branch), der gebaut werden soll"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      HAS_SIGNING: ${{ secrets.WINDOWS_CERT_PFX != '' }}
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Import code signing certificate (optional)
+        if: env.HAS_SIGNING == 'true'
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'pwgen.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX))
+          $pw = ConvertTo-SecureString $env:WINDOWS_CERT_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx -Force
+          Write-Host "Zertifikat importiert: $($cert.Subject) ($($cert.Thumbprint))"
+          Add-Content -Path $env:GITHUB_ENV -Value "CERT_THUMBPRINT=$($cert.Thumbprint)" -Encoding ascii
+
+      - name: Build EXE and MSI
+        run: |
+          if ($env:CERT_THUMBPRINT) {
+              .\build-msi.ps1 -CertThumbprint $env:CERT_THUMBPRINT
+          } else {
+              Write-Host "::warning::Kein Zertifikat hinterlegt (Secret WINDOWS_CERT_PFX) - EXE und MSI sind NICHT signiert."
+              .\build-msi.ps1 -NoSign
+          }
+
+      - name: Check results
+        run: |
+          Get-ChildItem PWGen.exe, dist\*.msi | Format-Table Name, Length -AutoSize
+          Get-AuthenticodeSignature PWGen.exe, (Get-ChildItem dist\*.msi).FullName |
+              Format-Table @{n='Datei';e={Split-Path $_.Path -Leaf}}, Status, @{n='Signiert von';e={$_.SignerCertificate.Subject}} -AutoSize
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: PWGen-Windows
+          path: |
+            PWGen.exe
+            dist/*.msi
+          if-no-files-found: error
+          retention-days: 30

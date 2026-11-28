@@ -22,6 +22,13 @@ on:
       - "mac/**"
       - ".github/workflows/build-mac.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git-Ref (Tag/Branch), der gebaut werden soll"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -37,6 +44,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Toolchain
         run: |

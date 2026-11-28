@@ -1,0 +1,116 @@
+# PWGen – Release: baut Windows und macOS und legt einen Release-ENTWURF an.
+# Copyright © 2026 René Leitner
+#
+# Start:  git tag v1.3.0 && git push origin v1.3.0
+#    oder Actions → "Release" → "Run workflow" (Tag angeben, z. B. um nach dem
+#         Hinterlegen der Zertifikate neu zu bauen – vorhandene Dateien werden ersetzt)
+#
+# Der Tag muss zur Version in PWGen.cs (AssemblyFileVersion) und mac/build-mac.sh
+# (VERSION) passen. Der Release wird als Entwurf angelegt; nach Prüfung auf GitHub
+# unter "Releases" → Entwurf bearbeiten → "Publish release" veröffentlichen.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag, z. B. v1.3.0 (muss bereits existieren)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Check versions
+        id: v
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VER="${TAG#v}"
+          WIN="$(grep -oP 'AssemblyFileVersion\("\K[0-9]+\.[0-9]+\.[0-9]+' PWGen.cs)"
+          MAC="$(grep -oP '^VERSION="\K[^"]+' mac/build-mac.sh)"
+          echo "Tag: $VER   Windows (PWGen.cs): $WIN   macOS (build-mac.sh): $MAC"
+          if [ "$VER" != "$WIN" ] || [ "$VER" != "$MAC" ]; then
+            echo "::error::Tag $TAG passt nicht zu den Versionen in PWGen.cs ($WIN) und mac/build-mac.sh ($MAC)."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: check-version
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      ref: ${{ needs.check-version.outputs.tag }}
+    secrets: inherit
+
+  mac:
+    needs: check-version
+    uses: ./.github/workflows/build-mac.yml
+    with:
+      ref: ${{ needs.check-version.outputs.tag }}
+    secrets: inherit
+
+  release:
+    needs: [check-version, windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.check-version.outputs.tag }}
+          VER: ${{ needs.check-version.outputs.version }}
+        run: |
+          cd artifacts
+          mv PWGen.exe "PWGen-$VER-portable.exe"
+          ls -la
+          FILES=("PWGen-$VER-x64.msi" "PWGen-$VER-portable.exe" "PWGen-$VER.dmg" "PWGen-$VER.pkg" "PWGen-$VER-macOS.zip")
+          for f in "${FILES[@]}"; do [ -f "$f" ] || { echo "::error::Datei fehlt: $f"; exit 1; }; done
+          sha256sum "${FILES[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          FILES+=("SHA256SUMS.txt")
+
+          cat > notes.md <<EOF
+          ## PWGen $VER
+
+          | Datei | Wofür |
+          |---|---|
+          | \`PWGen-$VER-x64.msi\` | Windows – Installation, auch per Softwareverteilung (\`msiexec /i … /qn\`) |
+          | \`PWGen-$VER-portable.exe\` | Windows – portabel, ohne Installation |
+          | \`PWGen-$VER.dmg\` | macOS – Installation per Drag & Drop |
+          | \`PWGen-$VER.pkg\` | macOS – Installation per MDM bzw. still |
+          | \`PWGen-$VER-macOS.zip\` | macOS – App direkt |
+          | \`SHA256SUMS.txt\` | Prüfsummen aller Dateien |
+
+          Copyright © 2026 René Leitner
+          EOF
+
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG existiert – Dateien werden ersetzt."
+            gh release upload "$TAG" "${FILES[@]}" --clobber -R "$REPO"
+          else
+            gh release create "$TAG" "${FILES[@]}" -R "$REPO" --draft --verify-tag \
+              --title "PWGen $VER" --notes-file notes.md --generate-notes
+          fi
+          echo "Release-Entwurf: https://github.com/$REPO/releases"
