@@ -83,6 +83,9 @@ jobs:
           VER: ${{ needs.check-version.outputs.version }}
         run: |
           cd artifacts
+          # Dateien aus Unterordnern (z. B. dist/ beim Windows-Paket) nach oben holen
+          find . -mindepth 2 -type f -exec mv -t . {} +
+          find . -mindepth 1 -type d -empty -delete
           mv PWGen.exe "PWGen-$VER-portable.exe"
           ls -la
           FILES=("PWGen-$VER-x64.msi" "PWGen-$VER-portable.exe" "PWGen-$VER.dmg" "PWGen-$VER.pkg" "PWGen-$VER-macOS.zip")
