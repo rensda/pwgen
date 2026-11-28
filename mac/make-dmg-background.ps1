@@ -9,6 +9,8 @@ Add-Type -AssemblyName System.Drawing
 function New-Background([int]$k, [string]$path) {
     $W = 600; $H = 400
     $bmp = New-Object System.Drawing.Bitmap ($W * $k), ($H * $k)
+    # macOS erkennt 1x/2x am DPI-Wert: 72 dpi = 1x, 144 dpi = Retina (sonst Warnung von tiffutil)
+    $bmp.SetResolution(72 * $k, 72 * $k)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
     $g.TextRenderingHint = 'AntiAliasGridFit'
