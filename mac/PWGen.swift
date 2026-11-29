@@ -422,20 +422,21 @@ struct ContentView: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.1"
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Password
             Text(m.password.isEmpty ? " " : m.password)
-                .font(.system(size: 20, weight: .medium, design: .monospaced))
+                .font(.system(size: 30, weight: .medium, design: .monospaced))
                 .textSelection(.enabled)
-                .lineLimit(1)
-                .minimumScaleFactor(0.35)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .padding(.horizontal, 8)
+                .multilineTextAlignment(.center)
+                .lineLimit(4)
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, minHeight: 64)
+                .padding(.vertical, 14)
+                .padding(.horizontal, 12)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .textBackgroundColor)))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.35)))
 
