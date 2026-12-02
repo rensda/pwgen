@@ -7,9 +7,13 @@ problem is still there: [latest release](https://github.com/rensda/pwgen/release
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities **privately** to the maintainer, not in a public place. Describe the
-affected version and platform, what an attacker needs, the steps to reproduce it and what it leads
-to.
+Please report vulnerabilities **privately**, not as a public issue:
+
+1. Open the [Security tab](https://github.com/rensda/pwgen/security) of the repository.
+2. Choose **Report a vulnerability** and describe the problem: affected version and platform, what
+   an attacker needs, the steps to reproduce it and what it leads to.
+
+Only you and the maintainer see the report. There is no e-mail address for security reports.
 
 PWGen is a one-person project. I answer on a best-effort basis and cannot promise a fixed response
 or fix time.
