@@ -165,6 +165,13 @@ the next start brings back the default from the profile.
   file never contains a password; it holds at most your own characters.
 - Release files are built by GitHub Actions from a tagged commit. The workflows pin all actions to
   full commit SHAs and give write access only to the step that creates the release.
+- **Weekly security review:** every Monday, and on every push and pull request, CodeQL checks the
+  C# code, the Swift code and the workflows (query set `security-extended`). Findings appear under
+  Security → Code scanning.
+- **Dependabot** checks the GitHub Actions every Monday and opens a pull request for new versions
+  and security fixes. PWGen has no other dependencies: the Windows app uses only the .NET
+  Framework, the macOS app only Apple's SDKs.
+- Secret scanning with push protection blocks a push that contains a known kind of key or token.
 - How to report a vulnerability: [SECURITY.md](SECURITY.md).
 
 ## Building
@@ -208,6 +215,9 @@ The workflows in `.github/workflows/`:
   signed if the certificate secrets exist.
 - `build-mac.yml` builds DMG, PKG and ZIP on every push that changes `mac/`.
 - `release.yml` builds both platforms for a tag and creates a **draft** release.
+- `codeql.yml` is the weekly security review (C#, Swift, workflows).
+- `.github/dependabot.yml` proposes weekly updates for the GitHub Actions. Merge them only when
+  the builds of the pull request are green.
 
 Steps:
 

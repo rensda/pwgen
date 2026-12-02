@@ -4,6 +4,10 @@
 
 - PWGen is open source: licensed under Apache 2.0 or MIT, at your option (`LICENSE-APACHE`,
   `LICENSE-MIT`). The app itself is unchanged.
+- Weekly security review: CodeQL checks the C# and Swift code and the workflows every Monday and on
+  every push and pull request. Dependabot proposes updates for the GitHub Actions every Monday.
+  Dependabot alerts and secret scanning with push protection are on.
+- Vulnerabilities can be reported privately through the Security tab (see `SECURITY.md`).
 
 ## 1.4.2 – 2026-12-02
 
