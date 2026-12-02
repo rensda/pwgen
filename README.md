@@ -1,6 +1,6 @@
 # PWGen – Password Generator
 
-A small password generator for IT admins, for **Windows and macOS**. One click creates a random
+A free, open-source password generator for IT admins, for **Windows and macOS**. One click creates a random
 password and copies it to the clipboard. The option that matters most in daily admin work:
 **only characters that sit on the same key on German (QWERTZ) and US (QWERTY) keyboards**, so a
 password still works in the BIOS, on a console, over RDP or at the first logon with the wrong
@@ -229,4 +229,14 @@ for example after storing a new certificate.
 
 ## Licence
 
-Copyright © 2026 René Leitner. All rights reserved.
+Copyright © 2026 René Leitner
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution you submit for inclusion in PWGen is
+licensed as above, without any additional terms or conditions.
