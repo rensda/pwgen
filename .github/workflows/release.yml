@@ -63,6 +63,10 @@ jobs:
             echo "::error::Tag $TAG passt nicht zu den Versionen in PWGen.cs ($WIN) und mac/build-mac.sh ($MAC)."
             exit 1
           fi
+          if [ ! -f CHANGELOG.md ]; then
+            echo "::error::CHANGELOG.md fehlt im Tag $TAG."
+            exit 1
+          fi
           awk -v v="$VER" '/^## /{ if (f) exit; if (index($0, "## " v " ") == 1 || $0 == "## " v) f = 1; next } f' CHANGELOG.md > changelog-section.md
           if ! grep -q '[^[:space:]]' changelog-section.md; then
             echo "::error::CHANGELOG.md hat keinen Abschnitt \"## $VER – <Datum>\" (oder er ist leer)."
