@@ -16,8 +16,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("PWGen")]
 [assembly: System.Reflection.AssemblyCompany("René Leitner")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright © 2026 René Leitner")]
-[assembly: System.Reflection.AssemblyVersion("1.4.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.2.0")]
 
 namespace PWGen
 {
@@ -361,11 +361,12 @@ namespace PWGen
         }
     }
 
+    // System-DLLs nur aus System32 laden (Schutz vor DLL-Planting neben der portablen EXE)
     static class NativeMethods
     {
-        [DllImport("dwmapi.dll")]
+        [DllImport("dwmapi.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
-        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         public static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
     }
 
@@ -782,7 +783,13 @@ namespace PWGen
             if (txtPassword.Text.Length == 0) return;
             try
             {
-                Clipboard.SetText(txtPassword.Text);
+                // Nicht in den Zwischenablageverlauf (Win+V) und nicht in die Cloud-Synchronisierung
+                var data = new DataObject();
+                data.SetData(DataFormats.UnicodeText, txtPassword.Text);
+                data.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream(new byte[4]));
+                data.SetData("CanIncludeInClipboardHistory", new MemoryStream(new byte[4]));
+                data.SetData("CanUploadToCloudClipboard", new MemoryStream(new byte[4]));
+                Clipboard.SetDataObject(data, true);
                 lastCopied = txtPassword.Text;
                 string msg = T("Copied");
                 if (chkAutoClear.Checked)

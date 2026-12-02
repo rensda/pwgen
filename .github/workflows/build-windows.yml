@@ -28,6 +28,11 @@ on:
         type: string
         required: false
         default: ""
+    secrets:
+      WINDOWS_CERT_PFX:
+        required: false
+      WINDOWS_CERT_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -44,9 +49,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
 
       - name: Import code signing certificate (optional)
         if: env.HAS_SIGNING == 'true'
@@ -78,7 +84,7 @@ jobs:
               Format-Table @{n='Datei';e={Split-Path $_.Path -Leaf}}, Status, @{n='Signiert von';e={$_.SignerCertificate.Subject}} -AutoSize
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: PWGen-Windows
           path: |

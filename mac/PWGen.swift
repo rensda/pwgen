@@ -359,6 +359,7 @@ final class Model: ObservableObject {
         pb.setString(password, forType: .string)
         // Hint for clipboard managers not to record the password
         pb.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+        pb.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
         copiedChangeCount = pb.changeCount
 
         var msg = t("Copied")
@@ -422,7 +423,7 @@ struct ContentView: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.2"
     }
 
     var body: some View {

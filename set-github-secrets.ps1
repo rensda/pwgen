@@ -43,11 +43,12 @@ try {
     $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($pfx))
 
     Write-Host "Lade WINDOWS_CERT_PFX nach $Repo ..."
-    gh secret set WINDOWS_CERT_PFX -R $Repo --body $b64
+    # Werte über stdin übergeben, nicht als Argument (sonst in der Prozessliste sichtbar)
+    $b64 | gh secret set WINDOWS_CERT_PFX -R $Repo
     if ($LASTEXITCODE -ne 0) { throw 'Hochladen von WINDOWS_CERT_PFX fehlgeschlagen.' }
 
     Write-Host "Lade WINDOWS_CERT_PASSWORD nach $Repo ..."
-    gh secret set WINDOWS_CERT_PASSWORD -R $Repo --body $plain
+    $plain | gh secret set WINDOWS_CERT_PASSWORD -R $Repo
     if ($LASTEXITCODE -ne 0) { throw 'Hochladen von WINDOWS_CERT_PASSWORD fehlgeschlagen.' }
 }
 finally {
