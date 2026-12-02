@@ -1,0 +1,22 @@
+# PWGen – Dependabot: prüft jede Woche die verwendeten GitHub Actions auf neue Versionen
+# und Sicherheitslücken und legt dafür Pull Requests an (die SHA-Pins samt Versionskommentar
+# werden mit aktualisiert). Weitere Abhängigkeiten hat PWGen nicht: die Windows-App nutzt nur
+# das .NET Framework, die macOS-App nur die Apple-SDKs.
+
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Vienna
+    commit-message:
+      prefix: "Actions"
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch

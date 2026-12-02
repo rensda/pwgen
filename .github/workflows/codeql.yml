@@ -1,0 +1,77 @@
+# PWGen – wöchentlicher Security Review mit CodeQL
+# Copyright © 2026 René Leitner
+#
+# Analysiert den Windows-Code (C#), den macOS-Code (Swift) und die Workflows selbst
+# (GitHub Actions, z. B. Script-Injection, zu weite Rechte). Ergebnisse erscheinen im
+# Repository unter Security → Code scanning.
+#
+# Start: jeden Montag 05:00 UTC, bei jedem Push auf "main", bei Pull Requests und
+#        manuell unter Actions → "CodeQL" → "Run workflow".
+
+name: CodeQL
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            os: ubuntu-latest
+            build-mode: none
+          - language: actions
+            os: ubuntu-latest
+            build-mode: none
+          - language: swift
+            os: macos-15
+            build-mode: manual
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      # Swift braucht einen echten Compiler-Lauf, damit CodeQL den Code sieht
+      - name: Build macOS app (Swift)
+        if: matrix.language == 'swift'
+        working-directory: mac
+        run: |
+          mkdir -p build
+          xcrun swiftc -parse-as-library -target arm64-apple-macos13.0 \
+            -sdk "$(xcrun --show-sdk-path --sdk macosx)" PWGen.swift -o build/PWGen
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: "/language:${{ matrix.language }}"
