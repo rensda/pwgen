@@ -6,7 +6,8 @@
 #         Hinterlegen der Zertifikate neu zu bauen – vorhandene Dateien werden ersetzt)
 #
 # Der Tag muss zur Version in PWGen.cs (AssemblyFileVersion) und mac/build-mac.sh
-# (VERSION) passen. Der Release wird als Entwurf angelegt; nach Prüfung auf GitHub
+# (VERSION) passen, und CHANGELOG.md braucht einen Abschnitt "## <Version> – <Datum>"
+# (wird zu den Release Notes). Der Release wird als Entwurf angelegt; nach Prüfung auf GitHub
 # unter "Releases" → Entwurf bearbeiten → "Publish release" veröffentlichen.
 
 name: Release
@@ -62,8 +63,21 @@ jobs:
             echo "::error::Tag $TAG passt nicht zu den Versionen in PWGen.cs ($WIN) und mac/build-mac.sh ($MAC)."
             exit 1
           fi
+          awk -v v="$VER" '/^## /{ if (f) exit; if (index($0, "## " v " ") == 1 || $0 == "## " v) f = 1; next } f' CHANGELOG.md > changelog-section.md
+          if ! grep -q '[^[:space:]]' changelog-section.md; then
+            echo "::error::CHANGELOG.md hat keinen Abschnitt \"## $VER – <Datum>\" (oder er ist leer)."
+            exit 1
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Keep release notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: changelog-section.md
+          if-no-files-found: error
+          retention-days: 7
 
   windows:
     needs: check-version
@@ -113,6 +127,7 @@ jobs:
           # Dateien aus Unterordnern (z. B. dist/ beim Windows-Paket) nach oben holen
           find . -mindepth 2 -type f -exec mv -t . {} +
           find . -mindepth 1 -type d -empty -delete
+          mv changelog-section.md ../changelog-section.md
           mv PWGen.exe "PWGen-$VER-portable.exe"
           ls -la
           FILES=("PWGen-$VER-x64.msi" "PWGen-$VER-portable.exe" "PWGen-$VER.dmg" "PWGen-$VER.pkg" "PWGen-$VER-macOS.zip")
@@ -121,26 +136,31 @@ jobs:
           cat SHA256SUMS.txt
           FILES+=("SHA256SUMS.txt")
 
-          cat > notes.md <<EOF
-          ## PWGen $VER
-
-          | Datei | Wofür |
-          |---|---|
-          | \`PWGen-$VER-x64.msi\` | Windows – Installation, auch per Softwareverteilung (\`msiexec /i … /qn\`) |
-          | \`PWGen-$VER-portable.exe\` | Windows – portabel, ohne Installation |
-          | \`PWGen-$VER.dmg\` | macOS – Installation per Drag & Drop |
-          | \`PWGen-$VER.pkg\` | macOS – Installation per MDM bzw. still |
-          | \`PWGen-$VER-macOS.zip\` | macOS – App direkt |
-          | \`SHA256SUMS.txt\` | Prüfsummen aller Dateien |
-
-          Copyright © 2026 René Leitner
-          EOF
+          # Release Notes = Abschnitt aus CHANGELOG.md + Dateiliste
+          {
+            cat ../changelog-section.md
+            echo
+            echo "### Downloads"
+            echo
+            echo "| File | What it is |"
+            echo "|------|------------|"
+            echo "| \`PWGen-$VER-x64.msi\` | Windows installer, also for software distribution (\`msiexec /i … /qn\`) |"
+            echo "| \`PWGen-$VER-portable.exe\` | Windows, portable, no installation |"
+            echo "| \`PWGen-$VER.dmg\` | macOS, drag & drop installation |"
+            echo "| \`PWGen-$VER.pkg\` | macOS, installation through MDM or silent |"
+            echo "| \`PWGen-$VER-macOS.zip\` | macOS, the app on its own |"
+            echo "| \`SHA256SUMS.txt\` | Checksums of all files |"
+            echo
+            echo "Installation, code signing and central settings: see the [README](https://github.com/$REPO#install)."
+          } > ../notes.md
+          cat ../notes.md
 
           if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
-            echo "Release $TAG existiert – Dateien werden ersetzt."
+            echo "Release $TAG existiert – Dateien und Notes werden ersetzt."
             gh release upload "$TAG" "${FILES[@]}" --clobber -R "$REPO"
+            gh release edit "$TAG" -R "$REPO" --notes-file ../notes.md
           else
             gh release create "$TAG" "${FILES[@]}" -R "$REPO" --draft --verify-tag \
-              --title "PWGen $VER" --notes-file notes.md --generate-notes
+              --title "PWGen $VER" --notes-file ../notes.md
           fi
           echo "Release-Entwurf: https://github.com/$REPO/releases"
