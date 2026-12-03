@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### New look
+
+- Windows: Windows 11 style with white cards on a light grey background (dark grey in dark mode),
+  on/off switches instead of check boxes, a modern length slider, a rounded strength bar, rounded
+  buttons and a language menu. Long passwords wrap onto up to three lines instead of scrolling.
+- macOS: the password sits on a card at the top, the options are in the usual Mac grouped list
+  with switches, Regenerate, Copy and Generate & Copy are in the toolbar, and language and
+  appearance moved to PWGen → Settings… (⌘,).
+- Settings, shortcuts and behaviour are unchanged.
+
 - PWGen is open source: licensed under Apache 2.0 or MIT, at your option (`LICENSE-APACHE`,
   `LICENSE-MIT`). The app itself is unchanged.
 - Weekly security review: CodeQL checks the C# and Swift code and the workflows every Monday and on

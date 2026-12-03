@@ -33,7 +33,9 @@ keyboard layout.
   - macOS: marked as concealed and transient (`org.nspasteboard.ConcealedType` and `TransientType`),
     so clipboard managers do not record it. Quitting PWGen clears a pending password.
 - **Dark mode** (1.4): "System", "Light" or "Dark". "System" follows the Windows or macOS setting,
-  also while PWGen is running.
+  also while PWGen is running. On the Mac, language and appearance are under PWGen → Settings… (⌘,).
+- **Native look:** Windows 11 style on Windows (cards, switches, rounded buttons), the usual Mac
+  grouped list with a toolbar on macOS.
 - **Remembers your settings:** language, theme, length and all options.
 - **Ready for central management:** default settings via an INI file next to the EXE (Windows), or a
   configuration profile through MDM (macOS). See [Central settings](#central-settings).

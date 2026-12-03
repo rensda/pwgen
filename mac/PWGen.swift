@@ -90,6 +90,8 @@ enum L10n {
             "Regenerate": "Regenerate",
             "Copy": "Copy",
             "GenCopy": "Generate & Copy",
+            "Language": "Language",
+            "Appearance": "Appearance",
             "NoGroup": "Please select at least one character set.",
             "Strength": "Strength: {0}  ·  approx. {1} bits of entropy  ·  {2} possible characters",
             "Weak": "Weak", "Medium": "Medium", "Good": "Good", "Strong": "Strong", "VeryStrong": "Very strong",
@@ -113,6 +115,8 @@ enum L10n {
             "Regenerate": "Neu generieren",
             "Copy": "Kopieren",
             "GenCopy": "Generieren & Kopieren",
+            "Language": "Sprache",
+            "Appearance": "Darstellung",
             "NoGroup": "Bitte mindestens eine Zeichengruppe auswählen.",
             "Strength": "Stärke: {0}  ·  ca. {1} Bit Entropie  ·  {2} mögliche Zeichen",
             "Weak": "Schwach", "Medium": "Mittel", "Good": "Gut", "Strong": "Stark", "VeryStrong": "Sehr stark",
@@ -136,6 +140,8 @@ enum L10n {
             "Regenerate": "Régénérer",
             "Copy": "Copier",
             "GenCopy": "Générer & copier",
+            "Language": "Langue",
+            "Appearance": "Apparence",
             "NoGroup": "Veuillez sélectionner au moins un jeu de caractères.",
             "Strength": "Robustesse : {0}  ·  env. {1} bits d'entropie  ·  {2} caractères possibles",
             "Weak": "Faible", "Medium": "Moyenne", "Good": "Bonne", "Strong": "Forte", "VeryStrong": "Très forte",
@@ -159,6 +165,8 @@ enum L10n {
             "Regenerate": "Regenerar",
             "Copy": "Copiar",
             "GenCopy": "Generar & copiar",
+            "Language": "Idioma",
+            "Appearance": "Apariencia",
             "NoGroup": "Seleccione al menos un conjunto de caracteres.",
             "Strength": "Seguridad: {0}  ·  aprox. {1} bits de entropía  ·  {2} caracteres posibles",
             "Weak": "Débil", "Medium": "Media", "Good": "Buena", "Strong": "Fuerte", "VeryStrong": "Muy fuerte",
@@ -182,6 +190,8 @@ enum L10n {
             "Regenerate": "重新生成",
             "Copy": "复制",
             "GenCopy": "生成并复制",
+            "Language": "语言",
+            "Appearance": "外观",
             "NoGroup": "请至少选择一种字符类型。",
             "Strength": "强度：{0}  ·  约 {1} 位熵  ·  {2} 个可用字符",
             "Weak": "弱", "Medium": "中等", "Good": "良好", "Strong": "强", "VeryStrong": "非常强",
@@ -205,6 +215,8 @@ enum L10n {
             "Regenerate": "再生成",
             "Copy": "コピー",
             "GenCopy": "生成してコピー",
+            "Language": "言語",
+            "Appearance": "外観",
             "NoGroup": "文字の種類を 1 つ以上選択してください。",
             "Strength": "強度：{0}  ·  約 {1} ビットのエントロピー  ·  使用可能な文字 {2} 種類",
             "Weak": "弱い", "Medium": "普通", "Good": "良い", "Strong": "強い", "VeryStrong": "非常に強い",
@@ -428,116 +440,130 @@ struct ContentView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Password
-            Text(m.password.isEmpty ? " " : m.password)
-                .font(.system(size: 30, weight: .medium, design: .monospaced))
-                .textSelection(.enabled)
-                .multilineTextAlignment(.center)
-                .lineLimit(4)
-                .minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .padding(.vertical, 14)
-                .padding(.horizontal, 12)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .textBackgroundColor)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.35)))
-
-            VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: min(m.bits / 128.0, 1.0))
-                    .tint(strengthColor)
+        VStack(spacing: 0) {
+            // Password and strength on top, settings below in the usual Mac grouped form
+            VStack(spacing: 12) {
+                Text(m.password.isEmpty ? " " : m.password)
+                    .font(.system(size: 26, weight: .semibold, design: .monospaced))
+                    .textSelection(.enabled)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(4)
+                    .minimumScaleFactor(0.45)
+                    .frame(maxWidth: .infinity, minHeight: 72)
+                StrengthBar(value: min(m.bits / 128.0, 1.0), color: strengthColor)
+                    .frame(height: 6)
                 Text(strengthText)
                     .font(.callout)
                     .foregroundColor(m.groups.isEmpty ? .red : strengthColor)
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 16)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.2)))
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
 
-            GroupBox(label: Text(t("Length"))) {
-                HStack {
-                    Slider(value: $m.length, in: 4...128, step: 1)
-                    TextField("", value: lengthInt, format: .number)
-                        .frame(width: 48)
-                        .multilineTextAlignment(.trailing)
-                    Stepper("", value: $m.length, in: 4...128, step: 1)
-                        .labelsHidden()
-                }
-                .padding(6)
-            }
-
-            GroupBox(label: Text(t("Chars"))) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-                        GridRow {
-                            Toggle(t("Upper"), isOn: $m.upper)
-                            Toggle(t("Lower"), isOn: $m.lower)
-                        }
-                        GridRow {
-                            Toggle(t("Digits"), isOn: $m.digits)
-                            Toggle(t("Symbols") + " (!@#$%^…)", isOn: $m.symbols)
-                        }
+            Form {
+                Section(t("Length")) {
+                    HStack(spacing: 12) {
+                        Slider(value: $m.length, in: 4...128, step: 1)
+                        TextField("", value: lengthInt, format: .number)
+                            .labelsHidden()
+                            .frame(width: 52)
+                            .multilineTextAlignment(.trailing)
+                        Stepper("", value: $m.length, in: 4...128, step: 1)
+                            .labelsHidden()
                     }
+                }
+                Section(t("Chars")) {
+                    Toggle(t("Upper"), isOn: $m.upper)
+                    Toggle(t("Lower"), isOn: $m.lower)
+                    Toggle(t("Digits"), isOn: $m.digits)
+                    Toggle(t("Symbols") + " (!@#$%^…)", isOn: $m.symbols)
                     Toggle(t("Ambiguous"), isOn: $m.excludeAmbiguous)
-                    Toggle(isOn: $m.layoutSafe) {
-                        Text(t("Layout")).bold()
-                    }
-                    .help(t("LayoutTip").replacingOccurrences(of: "{0}", with: Generator.layoutSafeSymbols))
-                    HStack {
-                        Toggle(t("Custom"), isOn: $m.useCustom)
-                        TextField("", text: $m.custom)
-                            .font(.system(.body, design: .monospaced))
-                    }
+                    Toggle(t("Layout"), isOn: $m.layoutSafe)
+                        .help(t("LayoutTip").replacingOccurrences(of: "{0}", with: Generator.layoutSafeSymbols))
+                    Toggle(t("Custom"), isOn: $m.useCustom)
+                    TextField(t("Custom"), text: $m.custom)
+                        .labelsHidden()
+                        .font(.system(.body, design: .monospaced))
                 }
-                .padding(6)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Section {
+                    Toggle(t("AutoClear"), isOn: $m.autoClear)
+                } footer: {
+                    Text(m.status.isEmpty ? " " : m.status)
+                        .font(.callout)
+                        .foregroundColor(.green)
+                }
             }
-
-            Toggle(t("AutoClear"), isOn: $m.autoClear)
-
-            HStack(spacing: 10) {
-                Button(t("Regenerate")) { m.regenerate() }
+            .formStyle(.grouped)
+            .toggleStyle(.switch)
+        }
+        .frame(width: 520, height: 760)
+        .navigationTitle(t("Title"))
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { m.regenerate() } label: { Label(t("Regenerate"), systemImage: "arrow.clockwise") }
+                    .help(t("Regenerate"))
                     .keyboardShortcut("r", modifiers: .command)
-                Button(t("Copy")) { m.copy() }
+                Button { m.copy() } label: { Label(t("Copy"), systemImage: "doc.on.doc") }
+                    .help(t("Copy"))
                     .keyboardShortcut("c", modifiers: [.command, .shift])
-                Spacer()
-                Button(t("GenCopy")) {
+                Button {
                     m.regenerate()
                     m.copy()
-                }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .tint(Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255))
-                .disabled(m.groups.isEmpty)
-            }
-            .controlSize(.large)
-
-            Text(m.status.isEmpty ? " " : m.status)
-                .font(.callout)
-                .foregroundColor(.green)
-
-            HStack {
-                Picker("", selection: $m.language) {
-                    ForEach(L10n.languages) { lang in
-                        Text(lang.name).tag(lang.code)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 150)
-                Picker("", selection: $m.theme) {
-                    ForEach(Array(L10n.themeCodes.enumerated()), id: \.offset) { index, code in
-                        Text(m.themeNames[index]).tag(code)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 120)
-                Spacer()
-                Text("PWGen \(appVersion)  ·  © 2026 René Leitner")
-                    .help("Copyright © 2026 René Leitner")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                } label: { Text(t("GenCopy")).bold() }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255))
+                    .disabled(m.groups.isEmpty)
             }
         }
-        .padding(20)
-        .frame(width: 560)
-        .navigationTitle(t("Title"))
         .onAppear { m.applyAppearance() }
+    }
+}
+
+/// Rounded strength bar (colour changes with the strength)
+struct StrengthBar: View {
+    let value: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.secondary.opacity(0.2))
+                Capsule().fill(color).frame(width: max(geo.size.height, geo.size.width * value))
+            }
+        }
+    }
+}
+
+/// Language and appearance live in the standard Settings window (PWGen → Settings…, ⌘,)
+struct SettingsView: View {
+    @ObservedObject var m = Model.shared
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.2"
+    }
+
+    var body: some View {
+        Form {
+            Picker(m.t("Language"), selection: $m.language) {
+                ForEach(L10n.languages) { lang in Text(lang.name).tag(lang.code) }
+            }
+            Picker(m.t("Appearance"), selection: $m.theme) {
+                ForEach(Array(L10n.themeCodes.enumerated()), id: \.offset) { index, code in
+                    Text(m.themeNames[index]).tag(code)
+                }
+            }
+            Text("PWGen \(appVersion)  ·  © 2026 René Leitner")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .formStyle(.grouped)
+        .frame(width: 400)
+        .fixedSize()
     }
 }
 
@@ -563,6 +589,10 @@ struct PWGenApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+        }
+
+        Settings {
+            SettingsView()
         }
     }
 }
