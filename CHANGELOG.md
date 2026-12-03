@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 – 2026-12-03
+
+New look on Windows and macOS. Settings are unchanged.
 
 ### New look
 

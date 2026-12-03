@@ -29,7 +29,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 APP_NAME="PWGen"
-VERSION="1.4.2"
+VERSION="1.5.0"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="${BUNDLE_ID:-com.reneleitner.pwgen}"
 MIN_MACOS="13.0"

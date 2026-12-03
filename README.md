@@ -68,13 +68,13 @@ Every release provides:
 Silent installation, for example through software distribution or GPO:
 
 ```powershell
-msiexec /i PWGen-1.4.2-x64.msi /qn
+msiexec /i PWGen-1.5.0-x64.msi /qn
 ```
 
 - The MSI is a per-machine x64 package and needs administrator rights.
 - A newer version replaces the old one (major upgrade). An older version refuses to install over a
   newer one.
-- Uninstall through "Apps & features", or with `msiexec /x PWGen-1.4.2-x64.msi /qn`.
+- Uninstall through "Apps & features", or with `msiexec /x PWGen-1.5.0-x64.msi /qn`.
 
 **Code signing:** EXE and MSI are signed with a self-signed certificate (`CN=René Leitner`) and
 carry a timestamp. Windows only trusts it after you distribute the public certificate
@@ -102,17 +102,17 @@ The app is ad-hoc signed only: **it is neither signed with an Apple Developer ID
 Compare the SHA-256 of a file with its line in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\PWGen-1.4.2-x64.msi -Algorithm SHA256
+Get-FileHash .\PWGen-1.5.0-x64.msi -Algorithm SHA256
 ```
 
 ```sh
-shasum -a 256 PWGen-1.4.2.dmg
+shasum -a 256 PWGen-1.5.0.dmg
 ```
 
 On Windows, also check the signature:
 
 ```powershell
-Get-AuthenticodeSignature .\PWGen-1.4.2-x64.msi | Format-List Status, SignerCertificate, TimeStamperCertificate
+Get-AuthenticodeSignature .\PWGen-1.5.0-x64.msi | Format-List Status, SignerCertificate, TimeStamperCertificate
 ```
 
 ## Central settings
